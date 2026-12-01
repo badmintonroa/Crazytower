@@ -725,7 +725,10 @@ class Hud(
     }
 
     /** Where a place the tutorial points at is on the screen right now, or null when it isn't shown. */
-    private fun locate(highlight: Highlight): Rectangle? = when (highlight) {
+    /** The tutorial card on screen, for the tutorial film's pointer. */
+    val tutorialCard: Rectangle? get() = tutorialView.cardRect
+
+    fun locate(highlight: Highlight): Rectangle? = when (highlight) {
         is Highlight.CategoryButton -> categoryButtons[highlight.category]?.let {
             Rectangle(buildBar.x + it.x, buildBar.y + it.y, it.buttonWidth, it.buttonHeight - 3.0)
         }
