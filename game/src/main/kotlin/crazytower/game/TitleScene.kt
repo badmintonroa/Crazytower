@@ -148,16 +148,6 @@ class TitleScene(private val assets: Assets) : Scene() {
         button(root, left, y, tr("Optionen", "Options")) { toggleOptions() }
         y += BUTTON_STEP
 
-        // the test towers from the options, right here as well; the demo has none
-        if (!Edition.demo) {
-            root.label(tr("Testturm", "Test tower"), 15.0, Theme.TEXT, Theme.bodyBold).xy(left + 2, y + 10).fitWidth(88.0)
-            for (stage in 1..TestTower.MAXIMUM) {
-                val max = stage == TestTower.MAXIMUM
-                TextButton(if (max) 50.0 else 30.0, 36.0, if (max) "Max" else "$stage", 14.0) { testTower(stage) }
-                    .addTo(root).xy(left + 96 + (stage - 1) * 34.0, y)
-            }
-            y += BUTTON_STEP
-        }
         button(root, left, y, tr("Beenden", "Quit")) { views.gameWindow.close() }
 
         root.label(tr("Enter spielt · O Optionen · F11 Vollbild", "Enter plays · O options · F11 fullscreen"), 12.0, Theme.TEXT_DIM).xy(left + 2, h - 36.0)
@@ -204,11 +194,7 @@ class TitleScene(private val assets: Assets) : Scene() {
         launchImmediately { sceneContainer.changeTo { GameScene(assets) } }
     }
 
-    private fun testTower(stage: Int) {
-        launchImmediately {
-            sceneContainer.changeTo { GameScene(assets, TestTower.create(stage, seed = System.currentTimeMillis()), test = true) }
-        }
-    }
+    private fun testTower(stage: Int) = PerformanceTest.start(this, assets, stage)
 
     private companion object {
         const val MENU_WIDTH = 460.0

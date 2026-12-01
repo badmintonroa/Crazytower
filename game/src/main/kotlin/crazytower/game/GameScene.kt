@@ -19,9 +19,15 @@ import korlibs.korge.view.onStageResized
 
 /**
  * The game screen. [loaded] is a simulation from a save game; without one a new tower starts.
- * A [test] tower is never saved, so it cannot overwrite the real game.
+ * A [test] tower is never saved, so it cannot overwrite the real game. With [startPaused] the
+ * clock stands still until the player lets it run (the performance test starts that way).
  */
-class GameScene(private val assets: Assets, private val loaded: Simulation? = null, private val test: Boolean = false) : Scene() {
+class GameScene(
+    private val assets: Assets,
+    private val loaded: Simulation? = null,
+    private val test: Boolean = false,
+    private val startPaused: Boolean = false,
+) : Scene() {
     private lateinit var tower: TowerView
     private var hud: Hud? = null
     private var debug: DebugOverlay? = null
@@ -43,7 +49,7 @@ class GameScene(private val assets: Assets, private val loaded: Simulation? = nu
             if (!test) SaveSlot.save(sim)
             launchImmediately { sceneContainer.changeTo { TitleScene(assets) } }
         }
-        game.onSave = { if (test) tr("Testtürme werden nicht gespeichert", "Test towers are not saved") else SaveSlot.save(sim) }
+        game.onSave = { if (test) tr("Performance-Tests werden nicht gespeichert", "Performance tests are not saved") else SaveSlot.save(sim) }
         game.onQuit = {
             if (!test) SaveSlot.save(sim)
             views.gameWindow.close()
@@ -54,6 +60,7 @@ class GameScene(private val assets: Assets, private val loaded: Simulation? = nu
         val hud = layoutHud(sim, game, w, h)
         val debug = DebugOverlay(sim, views).addTo(this).xy(8.0, 80.0)
         this@GameScene.debug = debug
+        if (startPaused) game.togglePause()
         System.getenv("CRAZYTOWER_SPEED")?.toIntOrNull()?.let { game.speed = it }
         Autopilot.attachIfRequested(this, sim, game, tower, hud)
         // CRAZYTOWER_CAMERA=<zoom>,<floor> points the camera at the middle of the tower, e.g. 0.35,15 for a far view to measure or for screenshots
@@ -64,19 +71,24 @@ class GameScene(private val assets: Assets, private val loaded: Simulation? = nu
         }
         game.say(
             when {
-                test -> tr("Testturm: wird nicht gespeichert, F9 holt dein Spiel zurück", "Test tower: not saved, F9 brings your game back")
+                test && startPaused -> tr("Performance-Test pausiert: Leertaste startet · wird nicht gespeichert, F9 holt dein Spiel zurück",
+                    "Performance test paused: Space starts it · not saved, F9 brings your game back")
+                test -> tr("Performance-Test: wird nicht gespeichert, F9 holt dein Spiel zurück", "Performance test: not saved, F9 brings your game back")
                 loaded != null -> tr("Spielstand geladen", "Game loaded")
                 else -> tr("F5 speichert, F9 lädt", "F5 saves, F9 loads")
             },
             5.0,
         )
         Film.attachIfRequested(this, sim, game, tower, this@GameScene.hud)
+        // the tutorial for a new tower, until it was finished or skipped once; CRAZYTOWER_TUTORIAL=<step> shows that step for screenshots
+        val tutorialStep = System.getenv("CRAZYTOWER_TUTORIAL")?.toIntOrNull()
+        when {
+            tutorialStep != null -> game.startTutorial(tutorialStep - 1, pinned = true)
+            !test && !Autopilot.active && !Options.current.tutorialDone && sim.stars == 0 -> game.startTutorial()
+        }
         game.onTestTower = { stage ->
             // the real game is saved first, so F9 brings it back
-            if (!test) SaveSlot.save(sim)
-            launchImmediately {
-                sceneContainer.changeTo { GameScene(assets, TestTower.create(stage, seed = System.currentTimeMillis()), test = true) }
-            }
+            PerformanceTest.start(this@GameScene, assets, stage) { if (!test) SaveSlot.save(sim) }
         }
 
         // window resized or options changed: no black bars, the HUD is laid out again
@@ -94,7 +106,7 @@ class GameScene(private val assets: Assets, private val loaded: Simulation? = nu
         }
 
         keys {
-            down(Key.F5) { game.say(if (test) tr("Testtürme werden nicht gespeichert", "Test towers are not saved") else SaveSlot.save(sim)) }
+            down(Key.F5) { game.say(if (test) tr("Performance-Tests werden nicht gespeichert", "Performance tests are not saved") else SaveSlot.save(sim)) }
             down(Key.F9) {
                 val (restored, message) = SaveSlot.load()
                 if (restored == null) game.say(message) else sceneContainer.changeTo { GameScene(assets, restored) }

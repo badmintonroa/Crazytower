@@ -28,9 +28,13 @@ Die Versionen für Windows und Linux / Steam Deck baut GitHub unter Actions → 
 
 ## Startbildschirm
 
-Das Spiel startet im Hauptmenü: Spiel laden, Neues Spiel, Optionen, Testtürme und Beenden. Im Hintergrund läuft der zuletzt gespeicherte Turm weiter, und die Kamera fährt langsam vom Erdgeschoss bis zum Dach und zurück. Ohne Spielstand steht dort ein Testturm. Im Spiel führt Optionen → „Zum Hauptmenü“ zurück (das Spiel wird vorher gespeichert).
+Das Spiel startet im Hauptmenü: Spiel laden, Neues Spiel, Optionen und Beenden. Die Testtürme gibt es nur noch in den Optionen als „Performance-Test“ (Stufe 1–5 und Max): Der Turm wird hinter einem Ladebildschirm gebaut und startet pausiert, die Leertaste lässt ihn laufen. Im Hintergrund läuft der zuletzt gespeicherte Turm weiter, und die Kamera fährt langsam vom Erdgeschoss bis zum Dach und zurück. Ohne Spielstand steht dort ein Testturm. Im Spiel führt Optionen → „Zum Hauptmenü“ zurück (das Spiel wird vorher gespeichert).
 
 `CRAZYTOWER_TITLE=<stufe>` zeigt für Screenshots das Hauptmenü mit einem Testturm, jeder andere Wert mit dem Spielstand.
+
+## Anleitung im Spiel
+
+Ein neuer Turm startet mit einer interaktiven Anleitung (`game/.../Tutorial.kt`, `TutorialView.kt`): Bauleiter Bodo erklärt in 12 Schritten Lobby, Wohnung, Treppe, Tempo, Infofenster, Geld, Sterne, Büros, Imbiss und Ticker. Eine Karte oben rechts sagt, was gerade zu tun ist, gelbe Rahmen mit Pfeil zeigen wohin: erst den Knopf im Baumenü, dann den Eintrag in der Liste, dann die Etage im Turm. Bauschritte warten, bis der Spieler es wirklich getan hat, erklärende Schritte gehen mit „Weiter“. „Anleitung beenden“ überspringt sie (mit Rückfrage), danach kommt sie nicht wieder (`tutorialDone` in den Einstellungen); das Pausenmenü startet sie neu. Für Screenshots zeigt `CRAZYTOWER_TUTORIAL=<schritt>` diesen Schritt (die frühen Schritte mit passendem Turm).
 
 ## Sprachen
 
@@ -74,7 +78,7 @@ Die cozy Hintergrundmusik (ein Stück für den Tag, eins für die Nacht) erzeugt
 | Esc (ohne offenes Fenster) | Pausenmenü: Weiterspielen, Speichern, Optionen, Tasten, Hauptmenü |
 | `F5` / `F9` | Speichern / Laden |
 | `X` oder `$`-Knopf | Extras für reiche Türme (ab 4 Sternen) |
-| `P` oder Klick auf die Sterne-Anzeige | Plan für den nächsten Stern ein/aus (bis 5 Sterne) |
+| `P` oder Klick auf die Sterne-Anzeige | Plan für den nächsten Stern ein-/aufklappen (bis 5 Sterne) |
 | `M` oder Klick auf die Sterne-Anzeige | Mondmission (ab 5 Sternen) |
 | Klick auf den Ticker | Zum Ort der Nachricht springen |
 
@@ -108,7 +112,7 @@ Die Simulation verteilt die Wegsuche und die Aufzugsschächte auf Hilfsthreads (
 
 Die Sterne sind die eine Fortschrittsleiter des Turms: Jeder Stern ist zugleich die nächste Ausbaustufe (Bruchbude, Hochhaus, Wolkenkratzer, Mega-Tower, CrazyTower) mit höherem Etagenlimit, neuer Lobby und neuen Räumen. Oben in der Kopfleiste stehen links die Sterne mit dem Namen des Turms, rechts der nächste Stern und was ihm noch fehlt. Geprüft wird zu jeder vollen Stunde, Sterne werden nie wieder abgezogen (`core/.../Rating.kt`, `Stages.kt`).
 
-Darunter hängt der **Plan für den nächsten Stern** (`StarPlanView.kt`): eine Checkliste mit allen Bedingungen aus `Rating.steps` (Bewohner, Imbiss, Sicherheitsdienst, VIP-Besuch, Laune). Erfüllte Punkte sind abgehakt, gezählte Punkte zeigen Stand und Balken (`120 / 300`), offene einen Tipp, was zu tun ist. Unten steht, was der Stern freischaltet. `P` oder ein Klick auf die Sterne-Anzeige blendet ihn aus und wieder ein. Die Liste kommt aus `Rating.checklist`, also denselben Zahlen, mit denen der Stern vergeben wird.
+Unten rechts über dem Ticker steht klein der **Plan für den nächsten Stern** (`StarPlanView.kt`): eine Checkliste mit allen Bedingungen aus `Rating.steps` (Bewohner, Imbiss, Sicherheitsdienst, VIP-Besuch, Laune). Erfüllte Punkte sind abgehakt, gezählte Punkte zeigen Stand und Balken (`120 / 300`), der erste offene Punkt einen Tipp, was als Nächstes zu tun ist. Der Hinweis beim Draufzeigen hat die Tipps für alle offenen Punkte und was der Stern freischaltet. Die Anleitungskarte bleibt darüber, ein hohes Infofenster schiebt den Plan nach links. `P`, ein Klick auf den Plan oder auf die Sterne-Anzeige klappt ihn auf die Kopfzeile (Stern und `3 / 4`) ein und wieder auf. Die Liste kommt aus `Rating.checklist`, also denselben Zahlen, mit denen der Stern vergeben wird.
 
 | Stern | Turm | Etagen | Voraussetzung | Neu |
 | --- | --- | --- | --- | --- |

@@ -115,7 +115,7 @@ object Rating {
             if (step.satisfaction > 0f) {
                 val mood = facts.satisfaction >= step.satisfaction
                 add(Check(
-                    Kind.MOOD, tr("Laune mindestens ${step.satisfaction.toInt()} %", "Mood at least ${step.satisfaction.toInt()} %"), mood,
+                    Kind.MOOD, tr("Laune ${step.satisfaction.toInt()} %", "Mood ${step.satisfaction.toInt()} %"), mood,
                     "${facts.satisfaction.toInt()} % / ${step.satisfaction.toInt()} %",
                     (facts.satisfaction / step.satisfaction).toDouble().coerceIn(0.0, 1.0),
                     tr("Genug Imbisse, damit alle essen, kurze Wartezeiten am Aufzug und ein Späti für die Wohnungen heben die Laune.",

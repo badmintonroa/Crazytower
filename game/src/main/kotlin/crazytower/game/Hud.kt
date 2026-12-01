@@ -63,7 +63,7 @@ class Hud(
     private val topBar = container { xy(12.0, 12.0) }
     private val buildBar = panel(88.0, 470.0).also { it.xy(12.0, 84.0) }
     private val flyout = panel(FLYOUT_WIDTH, 100.0).also { it.xy(110.0, 84.0) }
-    // under the stars box; placed once the top bar knows where that is
+    // small in the bottom right corner, see placeStarPlan
     private val starPlan = StarPlanView(sim, game).addTo(this)
     private val inspector = Inspector(sim, game, assets).addTo(this).also { it.xy(screenWidth - 302.0, 84.0) }
     private val ticker = container { xy(0.0, screenHeight - 50.0) }
@@ -83,6 +83,8 @@ class Hud(
     private val help = HelpWindow { game.helpOpen = false }.addTo(this).also {
         it.xy((screenWidth - it.panelWidth) / 2, ((screenHeight - it.panelHeight) / 2).coerceAtLeast(84.0))
     }
+    /** The tutorial's card and frames: above the windows, below celebrations, the pause menu and questions. */
+    private val tutorialView = TutorialView(game, sim, ::locate).addTo(this)
     private val celebration = Celebration(screenWidth, screenHeight).addTo(this)
     private val demoEnd = DemoEndWindow(screenWidth, screenHeight, game.onMainMenu) { game.onQuit() }.addTo(this)
     /** Darkens the game behind the pause menu and questions; they need an answer first. */
@@ -121,6 +123,9 @@ class Hud(
     private var shownParts = -1
     private val categoryButtons = HashMap<Category, Button>()
 
+    /** Where the boxes of the top bar are, for the tutorial's frames. */
+    private val spots = HashMap<HudSpot, Rectangle>()
+
     /** The little star on a category button that holds room types the player has not seen yet. */
     private val categoryNews = HashMap<Category, View>()
     private var flyoutKey: List<Any?>? = null
@@ -154,6 +159,7 @@ class Hud(
             if (mission.visible) add(Rectangle(mission.x, mission.y, mission.panelWidth, mission.panelHeight))
             if (options.visible) add(Rectangle(options.x, options.y, options.panelWidth, options.panelHeight))
             if (help.visible) add(Rectangle(help.x, help.y, help.panelWidth, help.panelHeight))
+            tutorialView.cardRect?.let { add(it) }
             if (celebration.isShowing || demoEnd.visible) add(Rectangle(0.0, 0.0, screenWidth, screenHeight))
             add(Rectangle(0.0, screenHeight - 50.0, screenWidth, 50.0))
         }
@@ -170,14 +176,15 @@ class Hud(
 
     private fun buildTopBar() {
         var x = 0.0
-        fun box(width: Double, block: Container.() -> Unit): Container {
+        fun box(width: Double, spot: HudSpot? = null, block: Container.() -> Unit): Container {
             val c = topBar.container { xy(x, 0.0) }
+            if (spot != null) spots[spot] = Rectangle(topBar.x + x, topBar.y, width, 60.0)
             c.panel(width, 60.0)
             c.block()
             x += width + 10
             return c
         }
-        box(200.0) {
+        box(200.0, HudSpot.MONEY) {
             coin(this, 16.0, 19.0)
             moneyText = label("", 20.0, Theme.TEXT, Theme.bodyBold).also { it.xy(46.0, 9.0) }
             nextText = label("", 11.0, Theme.TEXT_DIM).also { it.xy(46.0, 36.0) }
@@ -185,7 +192,7 @@ class Hud(
             onClick { game.financeOpen = !game.financeOpen }
             tip(tr("Geld", "Money"), tr("Darunter die nächste Einnahme. Klick öffnet die Finanzen.", "Below it the next income. Click to open the finances."), "F")
         }
-        box(180.0) {
+        box(180.0, HudSpot.PEOPLE) {
             solidRect(8.0, 8.0, Theme.alpha(Theme.SELECT, 0.9)).xy(20.0, 18.0)
             solidRect(14.0, 12.0, Theme.alpha(Theme.SELECT, 0.6)).xy(17.0, 28.0)
             // the number on top, the mood under it, like the money; the tip says what they are
@@ -201,9 +208,7 @@ class Hud(
             }
         }
         val stageWidth = screenWidth - 24 - x - 150 - 10 - SPEED_BOX - 10 - 60 - 10 - 60 - 10 - 60
-        // the plan for the next star hangs under the stars box, left-aligned with it
-        starPlan.xy(topBar.x + x, topBar.y + 66.0)
-        box(stageWidth) {
+        box(stageWidth, HudSpot.STARS) {
             stars = container { xy(16.0, 12.0) }
             starHint = label("", 11.0, Theme.GOLD).also { it.xy(16.0, 36.0) }
             // the stars and the hint under them: everything the next star still needs
@@ -231,7 +236,7 @@ class Hud(
                 )
             }
         }
-        box(SPEED_BOX) {
+        box(SPEED_BOX, HudSpot.SPEED) {
             val speeds = GameController.SPEEDS.map { it to if (it == 0) "II" else "$it×" }
             speeds.forEachIndexed { i, (speed, title) ->
                 val b = TextButton(40.0, 40.0, title) { game.speed = speed }
@@ -697,6 +702,7 @@ class Hud(
         moodText.color = if (mood < 40) Theme.ALARM else Theme.TEXT_DIM
         syncStage()
         starPlan.sync(hidden = celebration.isShowing || game.pauseMenuOpen)
+        placeStarPlan()
         celebration.update(dtSeconds)
         // the demo ends once the star celebration is over
         demoEnd.visible = sim.demoOver && !celebration.isShowing
@@ -712,7 +718,68 @@ class Hud(
         syncTicker(dtSeconds)
         syncTooltip()
         syncToast()
+        tutorialView.sync(dtSeconds, hidden = game.pauseMenuOpen || game.confirm != null || celebration.isShowing || demoEnd.visible, ::placeTutorial)
         tips.update(dtSeconds)
+    }
+
+    // ---------------------------------------------------------------- tutorial
+
+    /** The plan for the next star sits bottom right above the ticker; left of the inspector when that reaches down to it. */
+    private fun placeStarPlan() {
+        if (!starPlan.visible) return
+        val y = screenHeight - 50.0 - 10.0 - starPlan.panelHeight
+        val x = screenWidth - starPlan.panelWidth - 12.0
+        val underInspector = inspector.visible && inspector.y + inspector.panelHeight + 10.0 > y
+        starPlan.xy(if (underInspector) inspector.x - starPlan.panelWidth - 10.0 else x, y)
+    }
+
+    /** The tutorial card goes top right; with the inspector open below it, or left of it where there is no room. It keeps above the plan for the next star. */
+    private fun placeTutorial(width: Double, height: Double): Point {
+        val bottom = (starPlan.rect?.top ?: (screenHeight - 50.0)) - 10.0
+        if (!inspector.visible) return Point(screenWidth - width - 12.0, 84.0)
+        val below = inspector.y + inspector.panelHeight + 10.0
+        if (below + height <= bottom) return Point(screenWidth - width - 12.0, below)
+        return Point(inspector.x - width - 10.0, 84.0)
+    }
+
+    /** Where a place the tutorial points at is on the screen right now, or null when it isn't shown. */
+    private fun locate(highlight: Highlight): Rectangle? = when (highlight) {
+        is Highlight.CategoryButton -> categoryButtons[highlight.category]?.let {
+            Rectangle(buildBar.x + it.x, buildBar.y + it.y, it.buttonWidth, it.buttonHeight - 3.0)
+        }
+        is Highlight.BuildCard -> if (!flyout.visible) null else flyout.children.filterIsInstance<ItemCard>()
+            .firstOrNull { it.type == highlight.type && it.enabled }
+            ?.let { Rectangle(flyout.x + it.x, flyout.y + it.y, it.buttonWidth, it.cardHeight - 3.0) }
+        is Highlight.Spot -> if (highlight.spot == HudSpot.TICKER) Rectangle(8.0, screenHeight - 44.0, screenWidth - 16.0, 38.0) else spots[highlight.spot]
+        is Highlight.Floor -> floorRect(highlight.floor)
+        is Highlight.RoomOf -> sim.tower.allRooms.firstOrNull { it.type.role == highlight.role }
+            ?.let { onScreen(tower.screenRect(it.floor, it.x.toDouble(), it.width.toDouble())) }
+    }
+
+    /**
+     * The part of [floor] to build on: on the ground floor where the lobby is (the whole lot
+     * before there is one), above it as wide as the rooms below that carry it.
+     */
+    private fun floorRect(floor: Int): Rectangle? {
+        val below = sim.tower.allRooms.filter { it.floor == floor - 1 && !it.type.role.isWay }
+        val lobby = sim.tower.allRooms.filter { it.floor == 0 && it.type.role == RoomRole.LOBBY }
+        val (from, to) = when {
+            floor == 0 && lobby.isNotEmpty() -> lobby.minOf { it.x } to lobby.maxOf { it.right }
+            floor == 0 -> 0 to sim.lotWidth
+            below.isNotEmpty() -> below.minOf { it.x } to below.maxOf { it.right }
+            else -> return null
+        }
+        return onScreen(tower.screenRect(floor, from.toDouble(), (to - from).toDouble()))
+    }
+
+    /** [r] cut to the part of the screen between the top bar and the ticker, or null when none of it is there. */
+    private fun onScreen(r: Rectangle): Rectangle? {
+        val left = maxOf(r.left, 4.0)
+        val right = minOf(r.right, screenWidth - 4.0)
+        val top = maxOf(r.top, 82.0)
+        val bottom = minOf(r.bottom, screenHeight - 54.0)
+        if (right - left < 8.0 || bottom - top < 8.0) return null
+        return Rectangle(left, top, right - left, bottom - top)
     }
 
     /** Takes the last build or demolition back (Ctrl+Z). */
@@ -752,7 +819,7 @@ class Hud(
             title,
             (if (missing.isEmpty()) tr("Alles erfüllt, der Stern kommt zur nächsten vollen Stunde.", "All done, the star comes on the hour.")
             else missing.joinToString("\n") { "· $it" }) +
-                (if (game.starPlanOpen) "" else tr("\n\nKlick oder P zeigt den Plan als Checkliste.", "\n\nClick or P shows the plan as a checklist.")) +
+                (if (game.starPlanOpen) "" else tr("\n\nKlick oder P klappt den Plan unten rechts auf.", "\n\nClick or P unfolds the plan in the bottom right.")) +
                 tr("\n\nJeder Stern ist auch die nächste Ausbaustufe: Der Turm darf höher werden und es gibt neue Räume.",
                     "\n\nEvery star is also the next stage: the tower may grow taller and new rooms open up."),
         )

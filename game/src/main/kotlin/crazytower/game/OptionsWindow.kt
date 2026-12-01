@@ -74,9 +74,10 @@ class OptionsWindow(
             buttons += button to row.value
             y += ROW
         }
-        // test mode: jump into a finished tower of each stage; not in the demo, which ends at two stars
+        // performance test: jump into a finished tower of each stage (only here, not on the title screen);
+        // not in the demo, which ends at two stars
         if (!Edition.demo) {
-            label(tr("Testturm", "Test tower"), 15.0, Theme.TEXT, Theme.bodyBold).xy(22.0, y + 7).fitWidth(TITLE_WIDTH)
+            label(tr("Performance-Test", "Performance test"), 15.0, Theme.TEXT, Theme.bodyBold).xy(22.0, y + 7).fitWidth(TITLE_WIDTH)
             for (stage in 1..TestTower.MAXIMUM) {
                 val max = stage == TestTower.MAXIMUM
                 TextButton(if (max) 50.0 else 30.0, 32.0, if (max) "Max" else "$stage", 14.0) { onTestTower(stage) }
