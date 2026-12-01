@@ -1062,6 +1062,15 @@ class TowerView(
     fun filmCenter(): Pair<Double, Double> =
         (screenWidth / 2 - world.x) / zoom / Metrics.SEG to ((world.y - screenHeight / 2) / zoom / Metrics.FLOOR - 0.5)
 
+    /** Where [width] fields from field [x] on [floor] are on the screen right now (layout units), for the tutorial's highlights. */
+    fun screenRect(floor: Int, x: Double, width: Double, floors: Int = 1): korlibs.math.geom.Rectangle =
+        korlibs.math.geom.Rectangle(
+            world.x + Metrics.x(x) * zoom,
+            world.y + Metrics.floorTop(floor + floors - 1) * zoom,
+            Metrics.x(width) * zoom,
+            Metrics.FLOOR * floors * zoom,
+        )
+
     /** Moves the camera so that [loc] is in the middle of the screen. */
     fun lookAt(loc: Loc) {
         world.x = screenWidth / 2 - Metrics.x(loc.x) * zoom

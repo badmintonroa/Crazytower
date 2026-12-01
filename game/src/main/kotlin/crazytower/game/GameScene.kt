@@ -71,6 +71,12 @@ class GameScene(private val assets: Assets, private val loaded: Simulation? = nu
             5.0,
         )
         Film.attachIfRequested(this, sim, game, tower, this@GameScene.hud)
+        // the tutorial for a new tower, until it was finished or skipped once; CRAZYTOWER_TUTORIAL=<step> shows that step for screenshots
+        val tutorialStep = System.getenv("CRAZYTOWER_TUTORIAL")?.toIntOrNull()
+        when {
+            tutorialStep != null -> game.startTutorial(tutorialStep - 1, pinned = true)
+            !test && !Autopilot.active && !Options.current.tutorialDone && sim.stars == 0 -> game.startTutorial()
+        }
         game.onTestTower = { stage ->
             // the real game is saved first, so F9 brings it back
             if (!test) SaveSlot.save(sim)

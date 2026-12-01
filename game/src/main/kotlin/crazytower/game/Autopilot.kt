@@ -36,12 +36,20 @@ object Autopilot {
     fun attachIfRequested(root: SContainer, sim: Simulation, game: GameController, tower: TowerView, hud: Hud) {
         val target = System.getenv("CRAZYTOWER_SCREENSHOT") ?: return
         val minutes = System.getenv("CRAZYTOWER_MINUTES")?.toDoubleOrNull() ?: 90.0
-        if (sim.tower.allRooms.isEmpty()) DemoTower.build(sim)
+        // CRAZYTOWER_TUTORIAL=<step> shows that tutorial step; the early steps get the tower a player would have by then
+        val tutorialStep = System.getenv("CRAZYTOWER_TUTORIAL")?.toIntOrNull()
+        if (sim.tower.allRooms.isEmpty()) {
+            if (tutorialStep != null && tutorialStep < 8) tutorialTower(sim, tutorialStep) else DemoTower.build(sim)
+        }
         sim.step(minutes)
         // CRAZYTOWER_SELECT=<role> selects a room of that role instead, e.g. ELEVATOR for the shaft handles
         val role = System.getenv("CRAZYTOWER_SELECT")?.let { name -> RoomRole.entries.firstOrNull { it.name == name } }
         game.selection = sim.tower.allRooms.firstOrNull { role == null || it.type.role == role }?.let { Selection.RoomSel(it.id) }
         tower.lookAt(Loc(2, sim.lotWidth / 2f))
+        if (tutorialStep != null) {
+            if (tutorialStep != 7) game.selection = null
+            tower.lookAt(Loc(2, 27f))
+        }
         // CRAZYTOWER_EVENT=<id> starts that event (if it fits the tower) and selects where it happens
         System.getenv("CRAZYTOWER_EVENT")?.let { id ->
             val started = Events.all.firstOrNull { it.id == id }?.apply?.invoke(sim) == true
@@ -82,6 +90,14 @@ object Autopilot {
             sim.tower.allRooms.firstOrNull { it.tenant != null && it.salePaid > 0 }?.let { game.confirm = tower.demolishQuestion(it) }
         }
         screenshotAfter(root, target, 20)
+    }
+
+    /** What a new player has built before tutorial step [step]: a lobby from step 3, a flat from 4, stairs from 5. */
+    private fun tutorialTower(sim: Simulation, step: Int) {
+        if (step >= 3) sim.build(sim.planLobby(20, 33))
+        if (step >= 4) sim.build(crazytower.core.Catalog.HOME, 1, 22)
+        if (step >= 5) sim.build(crazytower.core.Catalog.STAIRS, 0, 24)
+        if (step >= 8) sim.build(crazytower.core.Catalog.HOME, 1, 28)
     }
 
     /** Saves a screenshot of [root]'s stage to [target] after [frames] frames and quits. */

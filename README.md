@@ -32,6 +32,10 @@ Das Spiel startet im Hauptmenü: Spiel laden, Neues Spiel, Optionen, Testtürme 
 
 `CRAZYTOWER_TITLE=<stufe>` zeigt für Screenshots das Hauptmenü mit einem Testturm, jeder andere Wert mit dem Spielstand.
 
+## Anleitung im Spiel
+
+Ein neuer Turm startet mit einer interaktiven Anleitung (`game/.../Tutorial.kt`, `TutorialView.kt`): Bauleiter Bodo erklärt in 12 Schritten Lobby, Wohnung, Treppe, Tempo, Infofenster, Geld, Sterne, Büros, Imbiss und Ticker. Eine Karte oben rechts sagt, was gerade zu tun ist, gelbe Rahmen mit Pfeil zeigen wohin: erst den Knopf im Baumenü, dann den Eintrag in der Liste, dann die Etage im Turm. Bauschritte warten, bis der Spieler es wirklich getan hat, erklärende Schritte gehen mit „Weiter“. „Anleitung beenden“ überspringt sie (mit Rückfrage), danach kommt sie nicht wieder (`tutorialDone` in den Einstellungen); das Pausenmenü startet sie neu. Für Screenshots zeigt `CRAZYTOWER_TUTORIAL=<schritt>` diesen Schritt (die frühen Schritte mit passendem Turm).
+
 ## Sprachen
 
 Das Spiel gibt es auf Deutsch und Englisch, umschaltbar unter Optionen → „Sprache · Language“ (ohne Einstellung gilt die Systemsprache). Texte stehen im Code als Paar: `tr("Deutsch", "English")` für Text, der gleich angezeigt wird, `Tr(...)` für Daten wie Mieter- und Raumnamen (`core/.../I18n.kt`). Zahlen und Geld folgen der Sprache (`48.250 $` / `$48,250`). Zu lange Texte werden umbrochen (`wrapText`) oder verkleinert und notfalls gekürzt (`fitWidth`), Buttons machen das von selbst. Für Screenshots wählt `CRAZYTOWER_LANG=en` Englisch.

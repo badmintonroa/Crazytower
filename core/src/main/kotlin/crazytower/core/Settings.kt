@@ -30,6 +30,8 @@ data class Settings(
     val autosaveDays: Int = 1,
     /** Asks before tearing down a room somebody rents or owns. */
     val confirmDemolish: Boolean = true,
+    /** The step-by-step tutorial for a new tower was finished or skipped; it starts again from the pause menu. */
+    val tutorialDone: Boolean = false,
     /** The language of all texts; a new player gets the one of the system. */
     val language: Language = Language.system(),
 ) {
