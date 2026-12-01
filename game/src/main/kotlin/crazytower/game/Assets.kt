@@ -25,6 +25,8 @@ class Assets private constructor(
     private val rooms: Map<String, BmpSlice>,
     private val people: Map<String, List<BmpSlice>>,
     private val sprites: Map<String, WorldSprites.Sprite>,
+    /** How much of its frame height each person is really drawn (the 4x sheets leave room above the head). */
+    private val drawnHeight: Map<String, Double>,
 ) {
     fun hasRoom(key: String): Boolean = key in rooms
 
@@ -35,6 +37,17 @@ class Assets private constructor(
 
     /** Scale that shows a person frame [times] its native 12x24 size, whatever resolution the sheet has. */
     fun personScale(look: String, times: Double): Double = times * PERSON_H / person(look, 0).height
+
+    /**
+     * Scale for a person in the tower: every adult is drawn [Metrics.PERSON] tall from the feet to the top
+     * of the head, whatever empty space its sheet has, so they match the doors and furniture in the room
+     * art. Children, animals and other small folk ([SMALL]) keep their size relative to an average adult.
+     */
+    fun towerScale(look: String): Double {
+        val frame = person(look, 0).height
+        val drawn = if (look in SMALL) AVERAGE_DRAWN else drawnHeight[look] ?: 1.0
+        return Metrics.PERSON / (drawn * frame)
+    }
 
     /** One of the [WorldSprites] as an image whose 0,0 is where the drawing had its 0,0. */
     fun sprite(parent: Container, key: String): Image {
@@ -49,6 +62,26 @@ class Assets private constructor(
         /** Width of one segment in the room art. */
         const val ROOM_ART_SEGMENT = 24 * ROOM_ART_SCALE
         const val PERSON_H = 24
+
+        /** Looks that are meant to be smaller than an adult. */
+        private val SMALL = setOf("npc_kid", "npc_penguin", "npc_ghost", "npc_robot_vacuum", "npc_robo_auntie")
+
+        /** Share of the frame an average adult on the 4x sheets fills, the yardstick for [SMALL]. */
+        private const val AVERAGE_DRAWN = 0.77
+
+        /** Share of the sheet's height that is drawn (not transparent) in any of its frames. */
+        private fun drawnShare(sheet: Bitmap32): Double {
+            var top = sheet.height
+            var bottom = -1
+            for (y in 0 until sheet.height) for (x in 0 until sheet.width) {
+                if (sheet.getRgba(x, y).a != 0) {
+                    if (y < top) top = y
+                    bottom = y
+                    break
+                }
+            }
+            return if (bottom < 0) 1.0 else (bottom - top + 1).toDouble() / sheet.height
+        }
 
         private suspend fun index(folder: String): List<String> =
             resourcesVfs["$folder/index.txt"].readString().lines().map { it.trim() }.filter { it.isNotEmpty() }
@@ -99,7 +132,7 @@ class Assets private constructor(
                 val slice = packed.getValue("sprite/$key")
                 WorldSprites.Sprite(slice, Anchor(raster.originX / slice.width, raster.originY / slice.height), raster.scale)
             }
-            return Assets(rooms, people, sprites)
+            return Assets(rooms, people, sprites, peopleSheets.mapValues { drawnShare(it.value) })
         }
     }
 }
