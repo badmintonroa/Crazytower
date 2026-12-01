@@ -90,3 +90,26 @@ tasks.register<Exec>("packageApp") {
 tasks.named<JavaExec>("run") {
     systemProperty("crazytower.dev", "true")
 }
+
+// ---------------------------------------------------------------- single executable JAR
+//   ./gradlew :game:fatJar                   build/libs/CrazyTower.jar   (java -jar CrazyTower.jar)
+// All libraries in one file, including JNA's native libraries for Windows, Linux and macOS.
+// Needs Java 21 on the player's computer; the --add-opens flags travel in the manifest.
+
+tasks.register<Jar>("fatJar") {
+    group = "distribution"
+    description = "Builds one runnable JAR with all dependencies."
+    archiveFileName.set("$appName.jar")
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    manifest {
+        attributes(
+            "Main-Class" to application.mainClass.get(),
+            "Add-Opens" to addOpens.joinToString(" ") { it.removePrefix("--add-opens=").removeSuffix("=ALL-UNNAMED") },
+            "Implementation-Version" to appVersion,
+        )
+    }
+    from(sourceSets.main.get().output)
+    dependsOn(configurations.runtimeClasspath)
+    from({ configurations.runtimeClasspath.get().filter { it.name.endsWith(".jar") }.map { zipTree(it) } })
+    exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA", "META-INF/INDEX.LIST", "module-info.class", "META-INF/versions/*/module-info.class")
+}
