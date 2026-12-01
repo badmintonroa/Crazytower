@@ -42,6 +42,7 @@ class PauseMenu(private val game: GameController) : Container() {
             game.onSave?.let { save -> add(tr("Speichern · F5", "Save · F5") to { game.say(save()) }) }
             add(tr("Optionen", "Options") to { game.optionsOpen = true })
             add(tr("Alle Tasten · F1", "All keys · F1") to { game.helpOpen = true })
+            add(tr("Anleitung starten", "Start tutorial") to { game.startTutorial(); game.pauseMenuOpen = false })
             game.onMainMenu?.let { menu -> add(tr("Zum Hauptmenü", "Main menu") to { menu() }) }
         }
         panelHeight = 70.0 + entries.size * 50.0 + 20.0

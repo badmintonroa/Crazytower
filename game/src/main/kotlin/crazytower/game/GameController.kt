@@ -38,6 +38,15 @@ class GameController(val sim: Simulation) {
     var missionOpen = false
     var helpOpen = false
 
+    /** The step-by-step tutorial, while it runs; see [Tutorial]. */
+    var tutorial: Tutorial? = null
+        private set
+
+    /** Starts the tutorial from the beginning (or at step [start]); [pinned] keeps that step for screenshots. */
+    fun startTutorial(start: Int = 0, pinned: Boolean = false) {
+        tutorial = Tutorial(sim, this, start, pinned)
+    }
+
     /** The question on screen, if any; Enter says yes, Esc no. */
     var confirm: Confirm? = null
 
@@ -81,6 +90,10 @@ class GameController(val sim: Simulation) {
         if (toastLeft > 0) {
             toastLeft -= seconds
             if (toastLeft <= 0) toast = null
+        }
+        tutorial?.let { t ->
+            t.update(seconds)
+            if (!t.active) tutorial = null
         }
         if (speed > 0 && !(stopsAtDemoEnd && sim.demoOver)) sim.step(seconds.coerceAtMost(0.25) * GAME_MINUTES_PER_SECOND * speed * nightBoost)
     }
