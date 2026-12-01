@@ -58,6 +58,8 @@ object Metrics {
     const val FLOOR = 96.0
     /** Height of the floor slab at the bottom of each floor; people stand on top of it. */
     const val FEET = 8.0
+    /** Height of an adult from the feet to the top of the head, to scale with the doors in the room art. */
+    const val PERSON = 54.0
 
     fun x(segments: Number) = segments.toDouble() * SEG
     fun floorTop(floor: Int) = -(floor + 1) * FLOOR
@@ -596,7 +598,7 @@ class TowerView(
                 view.x = Metrics.x(pos.x) + if (queueing) ((entity.id % 7) - 3) * 5.0 else 0.0
             }
             view.y = Metrics.floorBottom(pos.floor) - Metrics.FEET
-            val scale = assets.personScale(person.look, 2.0)
+            val scale = assets.towerScale(person.look)
             view.scaleX = if (facingLeft) -scale else scale
             view.scaleY = scale
             // with a thinner crowd only every second or fourth person is drawn, but never the selected one
@@ -623,7 +625,7 @@ class TowerView(
                 if (view == null || !sim.world.contains(sel.entity)) {
                     game.selection = null
                 } else {
-                    personMarker.xy(view.x, view.y - 54.0)
+                    personMarker.xy(view.x, view.y - Metrics.PERSON - 6.0)
                     personMarker.visible = view.visible
                 }
             }
@@ -1219,7 +1221,7 @@ class TowerView(
             if (!view.visible) return@forEach
             val dx = abs(local.x - view.x)
             val dy = view.y - local.y
-            if (dx < 14 && dy in 0.0..50.0 && dx < bestDistance) {
+            if (dx < 16 && dy in 0.0..Metrics.PERSON && dx < bestDistance) {
                 best = entity
                 bestDistance = dx
             }
@@ -1250,7 +1252,7 @@ private fun waitTint(minutes: Double): RGBA {
 private const val FULL_RED_MINUTES = 15.0
 
 /** People in an elevator line stand this many segments apart; this many on the near side, the rest on the far side. */
-private const val QUEUE_GAP = 0.55f
+private const val QUEUE_GAP = 0.65f
 private const val QUEUE_SIDE = 8
 
 /** Daylight over the day: 1 at noon, 0 at night, with dawn and dusk in between. */
