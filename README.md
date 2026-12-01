@@ -28,7 +28,7 @@ Die Versionen für Windows und Linux / Steam Deck baut GitHub unter Actions → 
 
 ## Startbildschirm
 
-Das Spiel startet im Hauptmenü: Spiel laden, Neues Spiel, Optionen, Testtürme und Beenden. Im Hintergrund läuft der zuletzt gespeicherte Turm weiter, und die Kamera fährt langsam vom Erdgeschoss bis zum Dach und zurück. Ohne Spielstand steht dort ein Testturm. Im Spiel führt Optionen → „Zum Hauptmenü“ zurück (das Spiel wird vorher gespeichert).
+Das Spiel startet im Hauptmenü: Spiel laden, Neues Spiel, Optionen und Beenden. Die Testtürme gibt es nur noch in den Optionen als „Performance-Test“ (Stufe 1–5 und Max): Der Turm wird hinter einem Ladebildschirm gebaut und startet pausiert, die Leertaste lässt ihn laufen. Im Hintergrund läuft der zuletzt gespeicherte Turm weiter, und die Kamera fährt langsam vom Erdgeschoss bis zum Dach und zurück. Ohne Spielstand steht dort ein Testturm. Im Spiel führt Optionen → „Zum Hauptmenü“ zurück (das Spiel wird vorher gespeichert).
 
 `CRAZYTOWER_TITLE=<stufe>` zeigt für Screenshots das Hauptmenü mit einem Testturm, jeder andere Wert mit dem Spielstand.
 
