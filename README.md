@@ -78,6 +78,7 @@ Die cozy Hintergrundmusik (ein Stück für den Tag, eins für die Nacht) erzeugt
 | Esc (ohne offenes Fenster) | Pausenmenü: Weiterspielen, Speichern, Optionen, Tasten, Hauptmenü |
 | `F5` / `F9` | Speichern / Laden |
 | `X` oder `$`-Knopf | Extras für reiche Türme (ab 4 Sternen) |
+| `P` oder Klick auf die Sterne-Anzeige | Plan für den nächsten Stern ein-/aufklappen (bis 5 Sterne) |
 | `M` oder Klick auf die Sterne-Anzeige | Mondmission (ab 5 Sternen) |
 | Klick auf den Ticker | Zum Ort der Nachricht springen |
 
@@ -110,6 +111,8 @@ Die Simulation verteilt die Wegsuche und die Aufzugsschächte auf Hilfsthreads (
 ## Sterne und Wege zum Ziel
 
 Die Sterne sind die eine Fortschrittsleiter des Turms: Jeder Stern ist zugleich die nächste Ausbaustufe (Bruchbude, Hochhaus, Wolkenkratzer, Mega-Tower, CrazyTower) mit höherem Etagenlimit, neuer Lobby und neuen Räumen. Oben in der Kopfleiste stehen links die Sterne mit dem Namen des Turms, rechts der nächste Stern und was ihm noch fehlt. Geprüft wird zu jeder vollen Stunde, Sterne werden nie wieder abgezogen (`core/.../Rating.kt`, `Stages.kt`).
+
+Unten rechts über dem Ticker steht klein der **Plan für den nächsten Stern** (`StarPlanView.kt`): eine Checkliste mit allen Bedingungen aus `Rating.steps` (Bewohner, Imbiss, Sicherheitsdienst, VIP-Besuch, Laune). Erfüllte Punkte sind abgehakt, gezählte Punkte zeigen Stand und Balken (`120 / 300`), der erste offene Punkt einen Tipp, was als Nächstes zu tun ist. Der Hinweis beim Draufzeigen hat die Tipps für alle offenen Punkte und was der Stern freischaltet. Die Anleitungskarte bleibt darüber, ein hohes Infofenster schiebt den Plan nach links. `P`, ein Klick auf den Plan oder auf die Sterne-Anzeige klappt ihn auf die Kopfzeile (Stern und `3 / 4`) ein und wieder auf. Die Liste kommt aus `Rating.checklist`, also denselben Zahlen, mit denen der Stern vergeben wird.
 
 | Stern | Turm | Etagen | Voraussetzung | Neu |
 | --- | --- | --- | --- | --- |

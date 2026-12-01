@@ -38,6 +38,11 @@ class GameController(val sim: Simulation) {
     var missionOpen = false
     var helpOpen = false
 
+    /** Whether the checklist for the next star shows its points or is folded to its header line; P switches. */
+    var starPlanOpen: Boolean
+        get() = Options.current.starPlanOpen
+        set(value) { if (value != Options.current.starPlanOpen) Options.update { it.copy(starPlanOpen = value) } }
+
     /** The step-by-step tutorial, while it runs; see [Tutorial]. */
     var tutorial: Tutorial? = null
         private set

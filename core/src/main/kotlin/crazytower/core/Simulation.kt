@@ -107,6 +107,10 @@ class Simulation(seed: Long = 1L, startMoney: Long = START_MONEY) {
     /** What the next star still needs, e.g. "ein Imbiss"; empty at five stars. */
     val nextStarMissing: List<String> get() = Rating.missing(stars, ratingFacts)
 
+    /** The checklist for the next star, every condition met or not; empty at five stars. */
+    val nextStarChecklist: List<Rating.Check>
+        get() = Rating.checklist(stars, ratingFacts, foodBuilt = tower.allRooms.any { it.type.role == RoomRole.FOOD })
+
     /** What the tower brings along for the next star. */
     val ratingFacts: Rating.Facts get() = Rating.Facts(
         population, satisfaction, hasFood,

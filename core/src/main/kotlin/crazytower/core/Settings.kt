@@ -32,6 +32,8 @@ data class Settings(
     val confirmDemolish: Boolean = true,
     /** The step-by-step tutorial for a new tower was finished or skipped; it starts again from the pause menu. */
     val tutorialDone: Boolean = false,
+    /** The checklist for the next star shows its points; false folds it to its header line. */
+    val starPlanOpen: Boolean = true,
     /** The language of all texts; a new player gets the one of the system. */
     val language: Language = Language.system(),
 ) {
