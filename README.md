@@ -22,6 +22,7 @@ Die Anzeige zählt auch die Draw Calls pro Frame, also wie oft KorGE etwas an di
 ```bash
 ./gradlew :game:run -Pdemo=true          # die Demo spielen: endet mit dem 2. Stern
 ./gradlew :game:packageApp -Pdemo=true   # Ordner mit Exe und eigenem Java für Steam (game/build/jpackage/)
+./gradlew :game:fatJar                  # eine einzelne CrazyTower.jar (game/build/libs/), Start mit java -jar, braucht Java 21
 ```
 
 Die Versionen für Windows und Linux / Steam Deck baut GitHub unter Actions → „Steam build“. Wie sie zu Steam kommt, steht in [docs/steam.md](docs/steam.md). Das App-Symbol zeichnet `tools/art/make_icon.py`.
