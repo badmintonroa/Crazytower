@@ -26,6 +26,7 @@ object Shortcuts {
             "N" to tr("Nachts vorspulen an/aus", "Fast-forward nights on/off"),
             "F" to tr("Finanzen", "Finances"),
             "X" to tr("Extras (ab 4 Sternen)", "Extras (from 4 stars)"),
+            "P" to tr("Plan für den nächsten Stern ein/aus", "Plan for the next star on/off"),
             "M" to tr("Mondmission (ab 5 Sternen)", "Moon mission (from 5 stars)"),
             "O" to tr("Optionen", "Options"),
             "F1, H" to tr("Diese Übersicht", "This overview"),

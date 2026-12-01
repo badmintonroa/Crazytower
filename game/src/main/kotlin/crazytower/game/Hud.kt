@@ -63,6 +63,8 @@ class Hud(
     private val topBar = container { xy(12.0, 12.0) }
     private val buildBar = panel(88.0, 470.0).also { it.xy(12.0, 84.0) }
     private val flyout = panel(FLYOUT_WIDTH, 100.0).also { it.xy(110.0, 84.0) }
+    // under the stars box; placed once the top bar knows where that is
+    private val starPlan = StarPlanView(sim, game).addTo(this)
     private val inspector = Inspector(sim, game, assets).addTo(this).also { it.xy(screenWidth - 302.0, 84.0) }
     private val ticker = container { xy(0.0, screenHeight - 50.0) }
     private val finance = FinanceWindow(sim) { game.financeOpen = false }.addTo(this).also {
@@ -145,6 +147,7 @@ class Hud(
             add(Rectangle(0.0, 0.0, screenWidth, 78.0))
             add(Rectangle(buildBar.x, buildBar.y, buildBar.panelWidth, buildBar.panelHeight))
             if (flyout.visible) add(Rectangle(flyout.x, flyout.y, flyout.panelWidth, flyout.panelHeight))
+            if (starPlan.visible) add(Rectangle(starPlan.x, starPlan.y, starPlan.panelWidth, starPlan.panelHeight))
             if (inspector.visible) add(Rectangle(inspector.x, inspector.y, inspector.panelWidth, inspector.panelHeight))
             if (finance.visible) add(Rectangle(finance.x, finance.y, finance.panelWidth, finance.panelHeight))
             if (extras.visible) add(Rectangle(extras.x, extras.y, extras.panelWidth, extras.panelHeight))
@@ -198,6 +201,8 @@ class Hud(
             }
         }
         val stageWidth = screenWidth - 24 - x - 150 - 10 - SPEED_BOX - 10 - 60 - 10 - 60 - 10 - 60
+        // the plan for the next star hangs under the stars box, left-aligned with it
+        starPlan.xy(topBar.x + x, topBar.y + 66.0)
         box(stageWidth) {
             stars = container { xy(16.0, 12.0) }
             starHint = label("", 11.0, Theme.GOLD).also { it.xy(16.0, 36.0) }
@@ -207,8 +212,11 @@ class Hud(
             stageHint = label("", 12.0, Theme.TEXT_DIM).also { it.xy(152.0, 34.0) }
             stageBarWidth = stageWidth - 168.0
             stageBar = graphics { }.also { it.xy(152.0, 50.0) }
-            // from stage 5 on the stage box is the moon mission's countdown
-            onClick { if (sim.missionStarted) game.missionOpen = !game.missionOpen }
+            // the box folds the plan for the next star; from stage 5 on it is the moon mission's countdown
+            onClick {
+                if (sim.missionStarted) game.missionOpen = !game.missionOpen
+                else if (sim.stars < Stages.last) game.starPlanOpen = !game.starPlanOpen
+            }
             solidRect(stageWidth - 152.0, 52.0, Theme.alpha(Theme.INK, 0.0)).xy(148.0, 4.0).tip { stageTip() }
         }
         box(150.0) {
@@ -630,6 +638,7 @@ class Hud(
             down(Key.O) { game.optionsOpen = !game.optionsOpen }
             down(Key.X) { game.extrasOpen = !game.extrasOpen }
             down(Key.C) { copySelected() }
+            down(Key.P) { game.starPlanOpen = !game.starPlanOpen }
             down(Key.M) { if (sim.missionStarted) game.missionOpen = !game.missionOpen }
             down(Key.ESCAPE) {
                 when {
@@ -687,6 +696,7 @@ class Hud(
         moodText.fitWidth(POP_LABEL)
         moodText.color = if (mood < 40) Theme.ALARM else Theme.TEXT_DIM
         syncStage()
+        starPlan.sync(hidden = celebration.isShowing || game.pauseMenuOpen)
         celebration.update(dtSeconds)
         // the demo ends once the star celebration is over
         demoEnd.visible = sim.demoOver && !celebration.isShowing
@@ -742,6 +752,7 @@ class Hud(
             title,
             (if (missing.isEmpty()) tr("Alles erfüllt, der Stern kommt zur nächsten vollen Stunde.", "All done, the star comes on the hour.")
             else missing.joinToString("\n") { "· $it" }) +
+                (if (game.starPlanOpen) "" else tr("\n\nKlick oder P zeigt den Plan als Checkliste.", "\n\nClick or P shows the plan as a checklist.")) +
                 tr("\n\nJeder Stern ist auch die nächste Ausbaustufe: Der Turm darf höher werden und es gibt neue Räume.",
                     "\n\nEvery star is also the next stage: the tower may grow taller and new rooms open up."),
         )
@@ -899,6 +910,8 @@ class Hud(
         tooltip.visible = true
     }
 
+    private var toastWidth = 0.0
+
     private fun syncToast() {
         val message = game.toast
         if (message == null) {
@@ -912,7 +925,11 @@ class Hud(
             Panel(t.width + 32, 38.0, Theme.GOLD, 8.0).addTo(toast)
             t.addTo(toast).xy(16.0, 10.0)
             toast.xy((screenWidth - t.width - 32) / 2, 92.0)
+            toastWidth = t.width + 32
         }
+        // under the plan for the next star when they would overlap
+        val plan = starPlan.rect
+        toast.y = if (plan != null && toast.x < plan.right && toast.x + toastWidth > plan.left) plan.bottom + 8.0 else 92.0
         toast.visible = true
     }
 

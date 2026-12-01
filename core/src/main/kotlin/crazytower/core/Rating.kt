@@ -66,6 +66,65 @@ object Rating {
         }
     }
 
+    /** One point of the checklist for the next star: what it asks for, whether it is met, how far along and how to get there. */
+    data class Check(
+        val kind: Kind,
+        val label: String,
+        val done: Boolean,
+        /** Where the tower stands, e.g. "120 / 300"; null for yes-or-no points. */
+        val value: String? = null,
+        /** 0..1, for a small bar under counted points. */
+        val progress: Double = if (done) 1.0 else 0.0,
+        /** What to do about it, shown while the point is open. */
+        val hint: String? = null,
+    )
+
+    enum class Kind { PEOPLE, MOOD, FOOD, SECURITY, VIP }
+
+    /**
+     * The checklist for the star after [stars]: every condition of [steps], met or not, in the
+     * order a player works on them. Empty at five stars. [foodBuilt] tells a snack bar that
+     * still waits for a tenant from none at all.
+     */
+    fun checklist(stars: Int, facts: Facts, foodBuilt: Boolean = facts.hasFood): List<Check> {
+        val step = nextStep(stars) ?: return emptyList()
+        return buildList {
+            val people = facts.population >= step.population
+            add(Check(
+                Kind.PEOPLE,
+                tr("${formatPeople(step.population)} Bewohner", "${formatPeopleEn(step.population)} residents"),
+                people,
+                tr("${formatPeople(facts.population)} / ${formatPeople(step.population)}", "${formatPeopleEn(facts.population)} / ${formatPeopleEn(step.population)}"),
+                (facts.population.toDouble() / step.population).coerceIn(0.0, 1.0),
+                tr("Wohnungen, Büros und Läden bauen. Jeder Mieter und Angestellte zählt.", "Build flats, offices and shops. Every tenant and worker counts."),
+            ))
+            if (step.needsFood) add(Check(
+                Kind.FOOD, tr("Ein Imbiss mit Pächter", "A snack bar with a tenant"), facts.hasFood,
+                hint = if (foodBuilt) tr("Der Imbiss steht, ein Pächter zieht bald ein.", "The snack bar is built, a tenant will move in soon.")
+                else tr("Unter »Essen« einen Imbiss bauen.", "Build a snack bar under \"Food\"."),
+            ))
+            if (step.needsSecurity) add(Check(
+                Kind.SECURITY, tr("Sicherheitsdienst", "Security"), facts.hasSecurity,
+                hint = tr("Unter »Spezial« den Sicherheitsdienst bauen.", "Build security under \"Special\"."),
+            ))
+            if (step.needsVip) add(Check(
+                Kind.VIP, tr("Ein glücklicher VIP-Besuch", "A happy VIP visit"), facts.vipSurvived,
+                hint = tr("Frau Dr. Wichtig kommt von selbst. Kurze Wege, schnelle Aufzüge und saubere Räume machen sie froh.",
+                    "Dr. Bigwig comes by herself. Short trips, quick lifts and clean rooms make her happy."),
+            ))
+            if (step.satisfaction > 0f) {
+                val mood = facts.satisfaction >= step.satisfaction
+                add(Check(
+                    Kind.MOOD, tr("Laune mindestens ${step.satisfaction.toInt()} %", "Mood at least ${step.satisfaction.toInt()} %"), mood,
+                    "${facts.satisfaction.toInt()} % / ${step.satisfaction.toInt()} %",
+                    (facts.satisfaction / step.satisfaction).toDouble().coerceIn(0.0, 1.0),
+                    tr("Genug Imbisse, damit alle essen, kurze Wartezeiten am Aufzug und ein Späti für die Wohnungen heben die Laune.",
+                        "Enough snack bars so everyone eats, short waits for the lift and a corner shop for the flats lift the mood."),
+                ))
+            }
+        }
+    }
+
     /** Everything star [stars] asks for, e.g. "1.000 Bewohner, Laune 60 %, Imbiss". */
     fun requirement(stars: Int): Tr {
         val step = steps.firstOrNull { it.stars == stars } ?: return Tr("Start", "Start")

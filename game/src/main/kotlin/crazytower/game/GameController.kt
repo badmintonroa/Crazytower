@@ -38,6 +38,9 @@ class GameController(val sim: Simulation) {
     var missionOpen = false
     var helpOpen = false
 
+    /** The checklist for the next star under the stars box; P folds it away. */
+    var starPlanOpen = true
+
     /** The question on screen, if any; Enter says yes, Esc no. */
     var confirm: Confirm? = null
 
