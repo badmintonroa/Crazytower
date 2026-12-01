@@ -48,6 +48,7 @@ import kotlin.time.Duration.Companion.microseconds
  *   `speed:<n>` the game speed, `select:<ROLE>` selects the room of that role nearest the middle (inspector),
  *   `open:finance|extras|mission` opens that window, `close:` closes windows and the selection
  * - CRAZYTOWER_CONSTRUCT=<seconds>: starts from an empty lot and builds a small tower piece by piece, one piece every that many seconds
+ * - CRAZYTOWER_TUTORIAL_FILM=1: a new tower and a drawn mouse pointer that plays through the whole tutorial ([TutorialFilm]); the clip ends with it
  */
 object Film {
     const val FPS = 30
@@ -92,6 +93,14 @@ object Film {
     /** Hooks the recorder into the game screen. Does nothing unless CRAZYTOWER_FILM is set. */
     fun attachIfRequested(root: SContainer, sim: Simulation, game: GameController, tower: TowerView, hud: Hud?) {
         if (!active) return
+        // CRAZYTOWER_TUTORIAL_FILM=1: a new tower and a pointer that plays through the tutorial; the clip ends with the script
+        if (System.getenv("CRAZYTOWER_TUTORIAL_FILM") != null && hud != null) {
+            game.say("", 0.001)
+            val film = TutorialFilm(sim, game, tower, hud)
+            root.addUpdater { frames++ }
+            record(root, emptyList(), mutableListOf(), sim, tower, game, hud, null, mutableListOf(), film::tick)
+            return
+        }
         if (System.getenv("CRAZYTOWER_NOHUD") != null) hud?.visible = false
         // a clean screen: no build menu (unless CRAZYTOWER_CATEGORY opens one), no greeting
         game.category = null
@@ -138,6 +147,7 @@ object Film {
         hud: Hud?,
         construct: Double?,
         pieces: MutableList<(Simulation) -> Unit>,
+        script: ((Double, Double) -> Boolean)? = null,
     ) {
         val out = target ?: return
         val seconds = System.getenv("CRAZYTOWER_SECONDS")?.toDoubleOrNull() ?: 6.0
@@ -152,8 +162,14 @@ object Film {
             var ffmpeg: Process? = null
             var buffer: ByteBuffer? = null
             var nextPiece = 0.0
+            var scriptOver: Double? = null
             for (i in 0 until total) {
                 val t = i.toDouble() / FPS
+                // a scripted clip ends a moment after its script
+                if (script != null) {
+                    if (scriptOver == null && script(t, 1.0 / FPS)) scriptOver = t
+                    if (scriptOver != null && t > scriptOver + 1.0) break
+                }
                 if (sim != null && tower != null) {
                     camAt(keys, t)?.let { tower.filmCamera(it.x, it.floor, it.zoom) }
                     while (actions.isNotEmpty() && actions.first().t <= t) perform(actions.removeAt(0), sim, tower, game!!, hud)
